@@ -1,9 +1,11 @@
 # PANOPTICO DE INFRAESTRUCTURA - SOFTCFCA v2.2
-# Elite SysAdmin Toolkit: Memory, Network, CPU, GPU, LLM
+# Kit de Herramientas SysAdmin: Memory, Network, CPU, GPU, LLM
 $startTimer = [System.Diagnostics.Stopwatch]::StartNew()
 Clear-Host
 
+
 # Sincronización dinámica de Búfer y Ventana
+
 
 function Initialize-PanopticoEnv {
     [CmdletBinding()]
@@ -33,7 +35,9 @@ try {
     # Windows Terminal / VSCode manejan buffer dinámicamente (silencio)
 }
 
+
 # Definiciones Nativas (P/Invoke) - Carga Estática
+
 # Compilamos la firma C# al inicio para evitar lag durante la ejecución.
 if (-not ([System.Management.Automation.PSTypeName]'WinAPI.Memory').Type) {
     $signature = @"
@@ -65,7 +69,9 @@ $Arsenal = [ordered] @{
     " "            = @{ Index = "19"; Description = "                                        ...CARGA COMPLETA." }
 }
 
+
 # Identidad y Estética
+
 $priv = if ($global:PanopticoEnv.IsAdmin) { "CFCA_ADMIN" } else { "CFCA" }
 $colorHeader = if ($global:PanopticoEnv.IsAdmin) { "Red" } else { "Cyan" }
 $Host.UI.RawUI.WindowTitle = "PAN v2.2 | $priv Console"
@@ -79,6 +85,7 @@ Write-Host "`n>>> SESSION: $priv | IP: $ip | ADAPTER: $adapterName <<<" -Foregro
 Write-Host "Escribe 'PAN' para ver el arsenal del Panóptico. [v2.2 - 2025]`n" -ForegroundColor DarkGray
 
 # Ollama & Caché (Persistencia de Estado)
+
 # v2.1: Solo inicializa si NO existen (permite reload sin perder estado)
 if (-not (Get-Variable -Name OllamaJob -Scope Global -ErrorAction SilentlyContinue)) {
     $global:OllamaJob = $null
@@ -97,7 +104,9 @@ if (-not (Get-Variable -Name GPUCache -Scope Global -ErrorAction SilentlyContinu
     $global:GPUCache = @{ Data = $null; Timestamp = (Get-Date).AddSeconds(-10) }
 }
 
+
 # Sistema de Hibernación (Persistencia de Estado)
+
 if (-not (Get-Variable -Name HibernationLog -Scope Global -ErrorAction SilentlyContinue)) {
     $global:HibernationLog = @()
 }
@@ -112,7 +121,9 @@ if (-not (Get-Variable -Name ServiceSnapshot -Scope Global -ErrorAction Silently
     $global:ServiceSnapshot = @{}
 }
 
+
 # top - Monitor de Recursos (Snapshot)
+
 function top {
     Write-Host "`n╔════════════════════════════════════════════════════════╗" -ForegroundColor Cyan
     Write-Host "  ║      PANÓPTICO - MONITOREO DE RECURSOS EN VIVO                          ║" -ForegroundColor Cyan
@@ -214,7 +225,9 @@ function top {
     Write-Host ""
 }
 
+
 # monitor - Dashboard en Vivo
+
 function monitor {
     while($true) {
         Clear-Host
@@ -225,6 +238,7 @@ function monitor {
 }
 
 # red - Scanner de Dispositivos en Red
+
 function red {
     if ($ip -eq "127.0.0.1") {
         Write-Host "Error: No hay red activa." -ForegroundColor Red
@@ -293,7 +307,9 @@ function red {
     }
 }
 
+
 # ram1 - Limpieza Segura
+
 function ram1 {
     Write-Host "`n╔════════════════════════════════════════════════════════╗" -ForegroundColor Green
     Write-Host "  ║     LIMPIEZA RÁPIDA DE RAM (Modo Seguro)                                ║" -ForegroundColor Green
@@ -332,7 +348,9 @@ function ram1 {
     Write-Host "   RAM libre ahora: $([math]::Round($afterRAM / 1MB, 2)) GB" -ForegroundColor Gray
 }
 
+
 # ram2 - Limpieza Potente
+
 function ram2 {
     param([switch]$Force)
     if (-not $global:PanopticoEnv.IsAdmin) {
@@ -400,7 +418,9 @@ function ram2 {
     Write-Host "   RAM libre:    $([math]::Round($afterRAM / 1MB, 2)) GB" -ForegroundColor Gray
 }
 
+
 # ramollama - Limpieza Máxima
+
 function ramollama {
     param([switch]$Force)
     if (-not $global:PanopticoEnv.IsAdmin) {
@@ -472,7 +492,9 @@ function ramollama {
     Write-Host "`n   Sistema se encuentra en modo inmersivo, focalizando recursos hacia aplicaciones seleccionadas." -ForegroundColor Yellow
 }
 
+
 # purga - Saneamiento del Sistema Operativo
+
 function purga {
     Write-Host "`n╔════════════════════════════════════════════════════════╗" -ForegroundColor Cyan
     Write-Host "║        SANEAMIENTO INTEGRAL DEL SISTEMA              ║" -ForegroundColor Cyan
@@ -539,6 +561,7 @@ function purga {
 }
 
 # purgap - Purga de Entorno de Datos
+
 function purgap {
     Write-Host "`n╔════════════════════════════════════════════════════════╗" -ForegroundColor Cyan
     Write-Host "║       PURGA PROFUNDA DE ENTORNO DE DATOS             ║" -ForegroundColor Cyan
@@ -574,7 +597,9 @@ function purgap {
     Write-Host "`nENTORNO DE DATOS PURGADO (Cristalino)" -ForegroundColor Green
 }
 
+
 # focalizar - CPU Boost
+
 function focalizar {
     param(
         [switch]$IsolateOllama
@@ -630,7 +655,9 @@ function focalizar {
     Write-Host "`nCPU OPTIMIZADA PARA ENFOQUE" -ForegroundColor Yellow
 }
 
+
 # Motor de Hibernación Unificado
+
 function Invoke-PanopticoHibernate {
     param(
         [Parameter(Mandatory)] [array]$Targets,
@@ -709,7 +736,9 @@ function Invoke-PanopticoHibernate {
     Write-Host "   RAM liberada: ~$freed MB" -ForegroundColor Gray
 }
 
+
 # hiber1 - Telemetría Microsoft (Nivel 1)
+
 function hiber1 {
     if (-not $global:PanopticoEnv.IsAdmin) { Write-Host "`n[x] REQUIERE ADMIN." -ForegroundColor Red; return }
 
@@ -738,7 +767,9 @@ function hiber1 {
     Invoke-PanopticoHibernate -Targets $targets -PhaseName "Light"
 }
 
+
 # hiber2 - OEM Bloatware (Nivel 2)
+
 function hiber2 {
     if (-not $global:PanopticoEnv.IsAdmin) { Write-Host "`n[x] REQUIERE ADMIN." -ForegroundColor Red; return }
 
@@ -762,7 +793,9 @@ function hiber2 {
     Invoke-PanopticoHibernate -Targets $targets -PhaseName "Terceros"
 }
 
+
 # hiber3 - Modo Deep Work (Nivel 3)
+
 function hiber3 {
     if (-not $global:PanopticoEnv.IsAdmin) { Write-Host "`n[x] REQUIERE ADMIN." -ForegroundColor Red; return }
 
@@ -784,7 +817,9 @@ function hiber3 {
     Invoke-PanopticoHibernate -Targets $targets -PhaseName "DeepWork"
 }
 
+
 # verseguridad - Auditoría de Seguridad
+
 function verseguridad {
     Write-Host "`n╔════════════════════════════════════════════════════════╗" -ForegroundColor Cyan
     Write-Host "║   PANÓPTICO - AUDITORÍA DE SEGURIDAD (Solo Lectura)      ║" -ForegroundColor Cyan
@@ -853,7 +888,9 @@ function verseguridad {
     Write-Host "   → Privilegios Admin: $(if($isAdmin){'SÍ'}else{'NO'})" -ForegroundColor $(if($isAdmin){'Green'}else{'Yellow'})
 }
 
+
 # hiberstatus - Auditoría de Cambios
+
 function hiberstatus {
     Write-Host "`n╔════════════════════════════════════════════════════════╗" -ForegroundColor Cyan
     Write-Host "║   HIBER-STATUS: Auditoría de Servicios                 ║" -ForegroundColor Cyan
@@ -885,7 +922,9 @@ function hiberstatus {
     Write-Host "    $global:HibernationLogPath" -ForegroundColor DarkGray
 }
 
+
 # reversahiber - Rollback de Cambios
+
 function reversahiber {
     [CmdletBinding()]
     param(
@@ -1015,7 +1054,9 @@ function reversahiber {
     }
 }
 
+
 # lab - Jupyter Lab
+
 function lab {
     $sessionStart = Get-Date
     $logPath = [System.IO.Path]::Combine($env:USERPROFILE, "Documents", ".session_logs.txt")
@@ -1039,7 +1080,9 @@ function lab {
     }
 }
 
+
 # ollama - LLM Daemon (Debug/Prod modes)
+
 function ollama {
     param(
         [ValidateSet("start","stop","status","debug-on","debug-off","logs")]
@@ -1158,7 +1201,7 @@ function ollama {
                 Write-Host "`nOllama: INACTIVO (sin job)" -ForegroundColor Red
                 $proc = Get-Process -Name ollama -ErrorAction SilentlyContinue
                 if ($proc) {
-                    Write-Host "     Proceso huérfano detectado (PID: $($proc.Id))" -ForegroundColor Yellow
+                    Write-Host "   Proceso huérfano detectado (PID: $($proc.Id))" -ForegroundColor Yellow
                 }
                 return
             }
@@ -1185,7 +1228,9 @@ function ollama {
     }
 }
 
+
 # pan - Menú Arsenal
+
 function pan {
     Clear-Host
     Write-Host "   A1    ARSENAL DE COMANDOS v2.2                                                   " -ForegroundColor Black -BackgroundColor Cyan
@@ -1217,7 +1262,9 @@ function pan {
     Write-Host ""
 }
 
+
 # Shortcuts de Teclado
+
 # Limpiar colisiones
 if (Get-Alias e -ErrorAction SilentlyContinue) { Remove-Item Alias:e -Force }
 if (Get-Alias r -ErrorAction SilentlyContinue) { Remove-Item Alias:r -Force }
@@ -1232,7 +1279,9 @@ function r {
     . $profile
 }
 
+
 # Detección de Ollama Huérfano (Post-Reload)
+
 if (-not $global:OllamaJob -or -not (Get-Job -Id $global:OllamaJob.Id -ErrorAction SilentlyContinue)) {
     $orphan = Get-Process -Name ollama -ErrorAction SilentlyContinue
     if ($orphan) {
@@ -1240,6 +1289,7 @@ if (-not $global:OllamaJob -or -not (Get-Job -Id $global:OllamaJob.Id -ErrorActi
         Write-Host "    Ejecuta: ollama stop (para limpiarlo)" -ForegroundColor DarkGray
     }
 }
+
 
 # Lazy Loading de Conda... truco rescatadp del foro Ruso eliminado 
 
@@ -1273,7 +1323,7 @@ function Global:conda {
     }
 }
 
-# Información Real
+# 
 $startTimer.Stop()
 $loadTime = $startTimer.Elapsed.TotalMilliseconds.ToString('F0')
 
@@ -1281,4 +1331,4 @@ Write-Host "──────────────────────�
 Write-Host " Sistema Listo | Carga: $($loadTime)ms | Atajos: c, e, ex, r" -ForegroundColor DarkGray
 Write-Host "────────────────────────────────────────────────────────" -ForegroundColor DarkGray
 
-# FIN - PANÓPTICO v2.2
+# FIN - PANÓPTICO v2.2 | DICIEMBRE, 2025 | CFCA |
