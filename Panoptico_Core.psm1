@@ -1,14 +1,10 @@
-﻿# =============================================================
-# PANÓPTICO CORE v3.1 - Motor de optimización
-# Compatible: Windows PowerShell 5.1 y PowerShell 7.x
-# Qué cambia respecto a 3.0 (detalle en CAMBIOS_v3.1.csv):
-#  - El estado original de cada servicio o tarea se guarda en disco
-#    (panoptico_estado.json), no en memoria: sobrevive a cerrar la consola.
-#  - Hibernar usa por defecto inicio Manual (demand); Disabled solo si el
-#    ítem de config.json lo pide con "Modo": "disabled".
-#  - Toda acción sobre servicios y tareas simula salvo que se pase -Ejecutar.
-#  - Cada cambio real queda en panoptico_cambios.csv (; y BOM, para Excel).
-#  - ram3 respeta la lista VIP y ya no recorta procesos excluidos.
+﻿# Panóptico 3.1.1. Núcleo.
+# Windows PowerShell 5.1 y PowerShell 7.
+# El estado original de cada servicio o tarea se guarda en panoptico_estado.json.
+# Hibernar deja el servicio en Manual. Solo lo deshabilita si config.json lo pide.
+# Toda acción sobre servicios y tareas simula, salvo con -Ejecutar.
+# Los cambios reales quedan en panoptico_cambios.csv.
+# CFCA
 
 # Solo vive aquí lo que es de la sesión; lo persistente va a disco.
 $script:State = @{
@@ -45,7 +41,7 @@ namespace WinAPI {
     }
 }
 
-# CONFIGURACIÓN Y RUTAS
+# Configuración y rutas
 
 function Resolve-PanopticoRuta {
     param(
@@ -125,7 +121,7 @@ function Save-PanopticoConfig {
     }
 }
 
-# ESTADO PERSISTENTE Y REGISTRO
+# Estado persistente y registro
 
 function Read-PanopticoEstado {
     $tabla = @{}
@@ -185,6 +181,11 @@ function Write-PanopticoRegistro {
         [string]$Detalle
     )
     try {
+        # La carpeta puede no existir si lo primero que se usa es reversahiber -Fabrica.
+        $dir = Split-Path -Parent $script:State.RegistroPath
+        if ($dir -and -not (Test-Path -LiteralPath $dir)) {
+            New-Item -ItemType Directory -Path $dir -Force | Out-Null
+        }
         $fila = [pscustomobject]@{
             Fecha     = (Get-Date).ToString('yyyy-MM-dd HH:mm:ss')
             Sesion    = $script:State.SessionID.Substring(0, 8)
@@ -207,7 +208,7 @@ function Get-PanopticoSnapshot {
     return Read-PanopticoEstado
 }
 
-# PRIMITIVAS DE SERVICIO
+# Primitivas de servicio
 
 function Get-ModoInicio {
     param([string]$Nombre)
@@ -281,7 +282,7 @@ function Wait-ServicioDetenido {
     return $s.Status.ToString()
 }
 
-# HIBERNAR
+# Hibernar
 
 function Invoke-HibernarServicio {
     param($Target, [switch]$Ejecutar)
@@ -313,8 +314,8 @@ function Invoke-HibernarServicio {
     if (-not $Ejecutar) {
         $r.Status = 'Simulated'
         $r.Message = if ($modoActual -eq $modoObjetivo) { "detener (sigue en $modoActual)" }
-        elseif ($estadoActual -ne 'Stopped') { "$modoActual → $modoObjetivo y detener" }
-        else { "$modoActual → $modoObjetivo" }
+        elseif ($estadoActual -ne 'Stopped') { "$modoActual -> $modoObjetivo y detener" }
+        else { "$modoActual -> $modoObjetivo" }
         return $r
     }
 
@@ -356,7 +357,7 @@ function Invoke-HibernarServicio {
     }
 
     $r.Status = 'Success'
-    $cambioTxt = if ($modoActual -ne $modoObjetivo) { "$modoActual → $modoObjetivo" } else { "detenido (sigue en $modoActual)" }
+    $cambioTxt = if ($modoActual -ne $modoObjetivo) { "$modoActual -> $modoObjetivo" } else { "detenido (sigue en $modoActual)" }
     $r.Message = if ($final -eq 'Stopped') { $cambioTxt } else { "$cambioTxt; $final (quedará detenido al reiniciar)" }
     Write-PanopticoRegistro 'Hibernar' 'Servicio' $nombre $r.Antes $r.Despues 'OK' $r.Message
     return $r
@@ -452,7 +453,7 @@ function Invoke-ServiceAction {
     }
 }
 
-# RESTAURAR
+# Restaurar
 
 function Restore-PanopticoSnapshot {
     [CmdletBinding()]
@@ -532,7 +533,7 @@ function Restore-PanopticoSnapshot {
     if (-not $Ejecutar) {
         foreach ($item in $plan) {
             $item.Status = 'Simulated'
-            $item.Message = "$($item.Actual) → $($item.Objetivo)" + $(if ($item.Iniciar) { ' e iniciar' } else { '' })
+            $item.Message = "$($item.Actual) -> $($item.Objetivo)" + $(if ($item.Iniciar) { ' e iniciar' } else { '' })
         }
         return $plan
     }
@@ -582,7 +583,7 @@ function Restore-PanopticoSnapshot {
         }
 
         $item.Status = 'Success'
-        $item.Message = "$($item.Actual) → $($item.Objetivo)"
+        $item.Message = "$($item.Actual) -> $($item.Objetivo)"
 
         if ($item.Iniciar) {
             $iniciado = $false
@@ -607,7 +608,7 @@ function Restore-PanopticoSnapshot {
     return $plan
 }
 
-# INVENTARIO (solo lectura)
+# Inventario (solo lectura)
 
 function Get-PanopticoServicios {
     $cfg = $script:State.Config
@@ -645,7 +646,7 @@ function Get-PanopticoServicios {
     }
 }
 
-# MEMORIA
+# Memoria
 
 function Get-MemoriaLibreMB {
     try {
@@ -660,9 +661,9 @@ function Get-MemoriaLibreMB {
 function Get-Ram3Objetivos {
     # Una sola fuente para lo que ram3 cerrará: la usa el aviso y la usa la ejecución.
     $cfg = $script:State.Config
-    $vip = @($cfg.Focalizar.VipProcesses)
+    $protegidos = @(@($cfg.Focalizar.VipProcesses) + @($cfg.Optimization.Ram_Exclusions) | Where-Object { $_ })
     foreach ($t in @($cfg.Optimization.Ram3_Aggressive)) {
-        if (-not $t -or $t -in $vip) { continue }
+        if (-not $t -or $t -in $protegidos) { continue }
         $procs = @(Get-Process -Name $t -ErrorAction SilentlyContinue)
         if ($procs.Count -gt 0) {
             [pscustomobject]@{
@@ -670,6 +671,22 @@ function Get-Ram3Objetivos {
                 Procesos  = $procs.Count
                 MB        = [math]::Round((($procs | Measure-Object -Property WorkingSet64 -Sum).Sum) / 1MB, 1)
                 Ids       = @($procs.Id)
+            }
+        }
+    }
+}
+
+function Get-ProcesosDeFondo {
+    # Una sola fuente para el cierre de fondo: la usan el aviso de ram3 y la ejecución.
+    $cfg = $script:State.Config
+    $protegidos = @(@($cfg.Focalizar.VipProcesses) + @($cfg.Optimization.Ram_Exclusions) | Where-Object { $_ })
+    $patrones = @($cfg.Optimization.Ram1_Targets | Where-Object { $_ })
+    foreach ($p in Get-Process) {
+        if ($p.ProcessName -in $protegidos) { continue }
+        foreach ($t in $patrones) {
+            if ($p.ProcessName -like $t) {
+                [pscustomobject]@{ Nombre = $p.ProcessName; Id = $p.Id; Bytes = [long]$p.WorkingSet64 }
+                break
             }
         }
     }
@@ -709,37 +726,34 @@ function Invoke-MemoryOptimization {
     # VIP y exclusiones juntas: lo que el usuario declaró importante no se cierra ni se recorta.
     $protegidos = @($exclusiones + $vip | Where-Object { $_ })
     # ram3 sí recorta explorer y svchost (decisión de diseño original), pero nunca VIP ni antivirus.
-    $protegidosRecorte = if ($Level -eq 3) { @($protegidos | Where-Object { $_ -notin @('explorer', 'svchost') }) } else { $protegidos }
+    $exceptuados = @('explorer', 'svchost' | Where-Object { $_ -notin $vip })
+    $protegidosRecorte = if ($Level -eq 3) { @($protegidos | Where-Object { $_ -notin $exceptuados }) } else { $protegidos }
 
-    $killed = New-Object System.Collections.Generic.List[string]
     $libreAntes = Get-MemoriaLibreMB
-    $startWS = (Get-Process | Measure-Object -Property WorkingSet64 -Sum).Sum
+    $startWS = [long](Get-Process | Measure-Object -Property WorkingSet64 -Sum).Sum
 
-    # NIVEL 1: procesos de fondo de la lista Ram1_Targets
-    $targets = @($cfg.Optimization.Ram1_Targets)
-    foreach ($p in Get-Process) {
-        if ($p.ProcessName -in $protegidos) { continue }
-        $coincide = $false
-        foreach ($t in $targets) { if ($t -and $p.ProcessName -like $t) { $coincide = $true; break } }
-        if (-not $coincide) { continue }
-        try {
-            Stop-Process -Id $p.Id -Force -ErrorAction Stop
-            $killed.Add($p.ProcessName)
-        }
-        catch { }
-    }
-
-    # NIVEL 3: cierre de aplicaciones, siempre menos la lista VIP
+    # Reúno lo que se va a cerrar antes de cerrar: ram2 no cierra nada.
+    $objetivos = @()
+    if ($Level -in @(1, 3)) { $objetivos += @(Get-ProcesosDeFondo) }
     if ($Level -eq 3) {
         foreach ($obj in @(Get-Ram3Objetivos)) {
             foreach ($id in $obj.Ids) {
-                try {
-                    Stop-Process -Id $id -Force -ErrorAction Stop
-                    $killed.Add($obj.Nombre)
-                }
-                catch { }
+                $proc = Get-Process -Id $id -ErrorAction SilentlyContinue
+                if ($proc) { $objetivos += [pscustomobject]@{ Nombre = $obj.Nombre; Id = $id; Bytes = [long]$proc.WorkingSet64 } }
             }
         }
+    }
+
+    $killed = @()
+    $errores = @()
+    $cerradoBytes = [long]0
+    foreach ($o in $objetivos) {
+        try {
+            Stop-Process -Id $o.Id -Force -ErrorAction Stop
+            $killed += $o.Nombre
+            $cerradoBytes += $o.Bytes
+        }
+        catch { $errores += "$($o.Nombre) ($($o.Id)): $($_.Exception.Message)" }
     }
 
     # NIVELES 2 y 3: recorte de working set. Las páginas pasan a la lista de espera o al
@@ -750,16 +764,19 @@ function Invoke-MemoryOptimization {
         $recortados = Invoke-RecorteWorkingSet -Protegidos $protegidosRecorte -UmbralBytes $umbral
     }
 
-    $endWS = (Get-Process | Measure-Object -Property WorkingSet64 -Sum).Sum
-    $freed = [math]::Max(0, $startWS - $endWS)
+    # [long] en ambos lados: con 0 a secas, Max trabaja en 32 bits y falla sobre 2 GB.
+    $endWS = [long](Get-Process | Measure-Object -Property WorkingSet64 -Sum).Sum
+    $freed = [math]::Max([long]0, [long]($startWS - $endWS))
 
     return [pscustomobject]@{
         FreedMB        = [math]::Round($freed / 1MB, 2)
+        CerradoMB      = [math]::Round($cerradoBytes / 1MB, 2)
         LibreAntesMB   = $libreAntes
         LibreDespuesMB = Get-MemoriaLibreMB
         Recortados     = $recortados
         Killed         = @($killed | Select-Object -Unique)
+        Errores        = @($errores)
     }
 }
 
-Export-ModuleMember -Function Initialize-PanopticoConfig, Save-PanopticoConfig, Resolve-PanopticoRuta, Invoke-ServiceAction, Invoke-MemoryOptimization, Get-Ram3Objetivos, Restore-PanopticoSnapshot, Get-PanopticoSnapshot, Get-PanopticoServicios
+Export-ModuleMember -Function Initialize-PanopticoConfig, Save-PanopticoConfig, Resolve-PanopticoRuta, Invoke-ServiceAction, Invoke-MemoryOptimization, Get-ProcesosDeFondo, Get-Ram3Objetivos, Restore-PanopticoSnapshot, Get-PanopticoSnapshot, Get-PanopticoServicios

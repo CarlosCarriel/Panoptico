@@ -1,13 +1,13 @@
-# Deploy PowerShell Dev → Runtime
-# INSTRUCCIONES: Copia este archivo como 'deploy.ps1' y ajusta las rutas
+# Copia Panóptico desde la carpeta de trabajo a la de uso.
+# Guardar como deploy.ps1 y ajustar las rutas.
 
 $Source = "$env:USERPROFILE\Dev\PowerShell"
 $Target = "$env:USERPROFILE\Documents\PowerShell"
 
-Write-Host "[DEPLOY PowerShell] Copiando desde Dev a Runtime..." -ForegroundColor Cyan
+Write-Host "Copiando a $Target"
 
 if (-not (Test-Path $Source)) {
-    Write-Host "[ERROR] Source no existe: $Source" -ForegroundColor Red
+    Write-Host "No existe la carpeta: $Source" -ForegroundColor Red
     exit 1
 }
 
@@ -18,4 +18,4 @@ if (-not (Test-Path $Target)) {
 $Exclude = @('.git', '.gitignore', 'deploy.ps1', 'README.md', '*.log')
 Get-ChildItem $Source -Exclude $Exclude | Copy-Item -Destination $Target -Recurse -Force
 
-Write-Host "Deploy completado a: $Target" -ForegroundColor Green
+Write-Host "Copia terminada"

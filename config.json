@@ -22,7 +22,6 @@
       "AcrobatNotificationClient",
       "cloudcode_cli",
       "backgroundTaskHost",
-      "mysqld",
       "*GooglePlayGames*",
       "Lenovo.Modern.ImController",
       "AdobeCollabSync"
